@@ -4,6 +4,18 @@ from itertools import chain
 from tornado.escape import xhtml_escape
 
 
+MISSING_TIMINGS = (
+    'This profile contains call counts without per-caller timings. '
+    'Generate it with python -m cProfile -o output.prof your_script.py.'
+)
+
+
+def has_untimed_calls(stats):
+    """profile stores counts where cProfile stores call and timing tuples."""
+    return any(isinstance(call, int) for entry in stats.stats.values()
+               for call in entry[4].values())
+
+
 def table_rows(stats):
     """
     Generate a list of stats info lists for the snakeviz stats table.

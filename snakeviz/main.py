@@ -8,7 +8,7 @@ from urllib.parse import quote
 import tornado.ioloop
 import tornado.web
 
-from .stats import table_rows, json_stats
+from .stats import MISSING_TIMINGS, has_untimed_calls, table_rows, json_stats
 
 settings = {
     'static_path': os.path.join(os.path.dirname(__file__), 'static'),
@@ -28,6 +28,10 @@ class VizHandler(tornado.web.RequestHandler):
                 s = Stats(profile_name)
             except:
                 raise RuntimeError('Could not read %s.' % profile_name)
+            if has_untimed_calls(s):
+                self.set_status(400)
+                self.finish(MISSING_TIMINGS)
+                return
             self.render(
                 'viz.html', profile_name=profile_name,
                 table_rows=table_rows(s), callees=json_stats(s))

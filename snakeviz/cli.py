@@ -13,6 +13,7 @@ from pstats import Stats
 from urllib.parse import quote
 
 from snakeviz import VERSION
+from snakeviz.stats import MISSING_TIMINGS, has_untimed_calls
 
 
 # As seen in IPython:
@@ -85,13 +86,16 @@ def main(argv=None):
                          % (filename, str(e)))
 
         try:
-            Stats(filename)
+            stats = Stats(filename)
         except Exception:
             parser.error(('The file %s is not a valid profile. ' % filename) +
                          'Generate profiles using: \n\n'
                          '\tpython -m cProfile -o my_program.prof my_program.py\n\n'
                          'Note that snakeviz must be run under the same '
                          'version of Python as was used to create the profile.\n')
+
+        if has_untimed_calls(stats):
+            parser.error(MISSING_TIMINGS)
 
     filename = quote(filename, safe='')
 

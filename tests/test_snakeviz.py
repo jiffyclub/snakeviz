@@ -65,6 +65,23 @@ def test_snakeviz_profile(prof, port):
     assert 'SnakeViz' in result.text
 
 
+def test_profile_without_call_times(tmp_path):
+    profile = pytest.importorskip('profile')
+    path = str(tmp_path / 'counts.prof')
+    profile.runctx('sum([1, 2])', {}, {}, path)
+
+    result = sp.run(['snakeviz', '-s', path], capture_output=True,
+                    text=True, timeout=10)
+    assert result.returncode != 0
+    assert 'python -m cProfile' in result.stderr
+
+    with snakeviz(str(tmp_path)):
+        result = requests.get(snakeviz_url(path, None))
+
+    assert result.status_code == 400
+    assert 'python -m cProfile' in result.text
+
+
 def test_snakeviz_dir(tmpdir, port):
     tmpdir.join('file.txt').write('contents')
     tmpdir.mkdir('subdir')

@@ -115,11 +115,11 @@ def main(argv=None):
     # https://github.com/ipython/ipython/blob/master/COPYING.rst.
     for p in random_ports(port, 10):
         try:
-            app.listen(p, address=hostname)
+            server = app.listen(p, address=hostname)
         except OSError:
             print(f'Port {p} in use, trying another.')
         else:
-            port = p
+            port = next(iter(server._sockets.values())).getsockname()[1]
             break
     else:
         print('No available port found.')

@@ -5,6 +5,7 @@ import shlex
 import subprocess as sp
 import tempfile
 import time
+from unittest import mock
 from contextlib import contextmanager
 from urllib.parse import quote
 
@@ -12,6 +13,7 @@ import pytest
 import requests
 
 from snakeviz import VERSION
+from snakeviz import cli
 
 
 @contextmanager
@@ -76,6 +78,23 @@ def test_snakeviz_dir(tmpdir, port):
 
     assert 'file.txt' in result.text
     assert 'subdir/' in result.text
+
+
+def test_cli_uses_port_bound_by_fallback_server(prof, capsys):
+    fallback_socket = mock.Mock()
+    fallback_socket.getsockname.return_value = ("127.0.0.1", 45123)
+    fallback_server = mock.Mock(_sockets={1: fallback_socket})
+    loop = mock.Mock()
+    loop.start.side_effect = KeyboardInterrupt
+
+    with mock.patch.object(cli, "random_ports", return_value=iter([65535, 65536])), \
+            mock.patch("snakeviz.main.app.listen", side_effect=[OSError, fallback_server]), \
+            mock.patch("tornado.ioloop.IOLoop.instance", return_value=loop):
+        assert cli.main(["--server", "--port", "65535", prof]) == 0
+
+    output = capsys.readouterr().out
+    assert "snakeviz web server started on 127.0.0.1:45123" in output
+    assert "http://127.0.0.1:45123/snakeviz/" in output
 
 
 def test_version():
